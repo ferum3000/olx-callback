@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>OLX OAuth callback</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f8;
+    --card: #fff;
+    --fg: #16232b;
+    --muted: #63737d;
+    --line: #dde3e7;
+    --accent: #0b7a72;
+    --err: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10181d; --card: #17232a; --fg: #e8eef1;
+      --muted: #93a3ac; --line: #2a3a44; --accent: #23c3b3; --err: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    background: var(--bg); color: var(--fg);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .card {
+    width: 100%; max-width: 640px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px; padding: 28px;
+  }
+  h1 { margin: 0 0 4px; font-size: 20px; }
+  p.sub { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .code {
+    display: block; width: 100%; padding: 12px 14px; margin-bottom: 16px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+    color: var(--fg); font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 14px; word-break: break-all;
+  }
+  button {
+    appearance: none; border: 0; border-radius: 8px; padding: 12px 20px;
+    background: var(--accent); color: #fff; font-size: 15px; font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .6; cursor: default; }
+  .err { color: var(--err); }
+  .hint { margin: 20px 0 0; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>OLX OAuth callback</h1>
+  <p class="sub">Сторінка приймає код авторизації та показує його для копіювання. Код нікуди не надсилається.</p>
+  <div id="out"></div>
+</div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var code = q.get('code');
+  var err = q.get('error');
+  var out = document.getElementById('out');
+
+  if (err) {
+    out.innerHTML = '<p class="err"><strong>Помилка авторизації:</strong> ' +
+      err.replace(/[<>&]/g, '') + '</p><p class="hint">' +
+      (q.get('error_description') || '').replace(/[<>&]/g, '') + '</p>';
+    return;
+  }
+
+  if (!code) {
+    out.innerHTML = '<p class="hint">Параметр <code>code</code> відсутній. ' +
+      'Відкрийте цю сторінку через redirect від OLX після авторизації.</p>';
+    return;
+  }
+
+  var label = document.createElement('label');
+  label.textContent = 'authorization code';
+  var pre = document.createElement('code');
+  pre.className = 'code';
+  pre.textContent = code;
+  var btn = document.createElement('button');
+  btn.textContent = 'Скопіювати код';
+  btn.onclick = function () {
+    navigator.clipboard.writeText(code).then(function () {
+      btn.textContent = 'Скопійовано ✓';
+      setTimeout(function () { btn.textContent = 'Скопіювати код'; }, 2000);
+    });
+  };
+  var hint = document.createElement('p');
+  hint.className = 'hint';
+  hint.textContent = 'Код одноразовий і діє кілька хвилин — одразу обміняйте його на токени.';
+
+  out.append(label, pre, btn, hint);
+
+  var state = q.get('state');
+  if (state) {
+    var s = document.createElement('p');
+    s.className = 'hint';
+    s.textContent = 'state: ' + state;
+    out.append(s);
+  }
+})();
+</script>
+</body>
+</html>
